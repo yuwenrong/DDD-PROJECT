@@ -4,7 +4,9 @@ import com.example.ddd.domain.model.Order;
 import com.example.ddd.domain.repository.OrderRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -32,5 +34,10 @@ public class OrderRepositoryImpl implements OrderRepository {
     @Override
     public void delete(String id) {
         orderStore.remove(id);
+    }
+    
+    @Override
+    public List<Order> findAll() {
+        return new ArrayList<>(orderStore.values());
     }
 }

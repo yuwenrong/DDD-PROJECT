@@ -8,6 +8,7 @@ import com.example.ddd.domain.service.OrderLockService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -90,6 +91,11 @@ public class OrderApplicationServiceImpl implements OrderApplicationService {
     @Override
     public Order getOrder(String orderId) {
         return findOrderById(orderId);
+    }
+    
+    @Override
+    public List<Order> getAllOrders() {
+        return orderRepository.findAll();
     }
     
     // 辅助方法：根据ID查找订单，如果不存在则抛出异常

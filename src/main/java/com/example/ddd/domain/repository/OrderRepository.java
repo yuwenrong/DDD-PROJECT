@@ -2,6 +2,7 @@ package com.example.ddd.domain.repository;
 
 import com.example.ddd.domain.model.Order;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -16,4 +17,7 @@ public interface OrderRepository {
     
     // 删除订单
     void delete(String id);
+    
+    // 获取所有订单
+    List<Order> findAll();
 }

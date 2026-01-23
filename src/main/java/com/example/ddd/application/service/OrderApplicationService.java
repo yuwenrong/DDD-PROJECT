@@ -1,6 +1,7 @@
 package com.example.ddd.application.service;
 
 import com.example.ddd.domain.model.Order;
+import java.util.List;
 
 /**
  * 订单应用服务接口 - 定义系统用例
@@ -23,4 +24,7 @@ public interface OrderApplicationService {
     
     // 查询订单
     Order getOrder(String orderId);
+    
+    // 获取所有订单
+    List<Order> getAllOrders();
 }

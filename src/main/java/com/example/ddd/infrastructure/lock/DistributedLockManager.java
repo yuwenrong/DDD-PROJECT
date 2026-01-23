@@ -1,59 +1,47 @@
 package com.example.ddd.infrastructure.lock;
 
-import org.redisson.api.RLock;
-import org.redisson.api.RedissonClient;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * 分布式锁管理器 - 基础设施层组件
- * 封装Redisson提供的分布式锁API，提供简单易用的接口
+ * 使用本地锁实现，简化实现，无需Redis依赖
  */
 @Component
 public class DistributedLockManager {
 
-    private final RedissonClient redissonClient;
+    // 本地锁映射
+    private final Map<String, ReentrantLock> localLocks = new ConcurrentHashMap<>();
 
-    @Autowired
-    public DistributedLockManager(RedissonClient redissonClient) {
-        this.redissonClient = redissonClient;
+    public DistributedLockManager() {
+        // 默认构造函数
     }
 
     /**
      * 获取锁
      * @param lockKey 锁的键
      * @param waitTime 等待时间
-     * @param leaseTime 锁持有时间
+     * @param leaseTime 锁持有时间（本地锁忽略此参数）
      * @param timeUnit 时间单位
      * @return 是否获取到锁
      */
     public boolean lock(String lockKey, long waitTime, long leaseTime, TimeUnit timeUnit) {
-        RLock lock = redissonClient.getLock(lockKey);
-        try {
-            return lock.tryLock(waitTime, leaseTime, timeUnit);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
+        return lockLocally(lockKey, waitTime, timeUnit);
     }
 
     /**
      * 获取锁（无等待时间）
      * @param lockKey 锁的键
-     * @param leaseTime 锁持有时间
+     * @param leaseTime 锁持有时间（本地锁忽略此参数）
      * @param timeUnit 时间单位
      * @return 是否获取到锁
      */
     public boolean lock(String lockKey, long leaseTime, TimeUnit timeUnit) {
-        RLock lock = redissonClient.getLock(lockKey);
-        try {
-            return lock.tryLock(0, leaseTime, timeUnit);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
+        return lockLocally(lockKey, 0, timeUnit);
     }
 
     /**
@@ -61,17 +49,14 @@ public class DistributedLockManager {
      * @param lockKey 锁的键
      */
     public void unlock(String lockKey) {
-        RLock lock = redissonClient.getLock(lockKey);
-        if (lock.isHeldByCurrentThread()) {
-            lock.unlock();
-        }
+        unlockLocally(lockKey);
     }
 
     /**
      * 执行加锁的操作
      * @param lockKey 锁的键
      * @param waitTime 等待时间
-     * @param leaseTime 锁持有时间
+     * @param leaseTime 锁持有时间（本地锁忽略此参数）
      * @param timeUnit 时间单位
      * @param callback 加锁后执行的回调函数
      * @param <T> 回调函数返回值类型
@@ -86,6 +71,29 @@ public class DistributedLockManager {
             }
         }
         return null;
+    }
+
+    /**
+     * 本地锁实现
+     */
+    private boolean lockLocally(String lockKey, long waitTime, TimeUnit timeUnit) {
+        ReentrantLock lock = localLocks.computeIfAbsent(lockKey, k -> new ReentrantLock());
+        try {
+            return lock.tryLock(waitTime, timeUnit);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    /**
+     * 本地锁释放
+     */
+    private void unlockLocally(String lockKey) {
+        ReentrantLock lock = localLocks.get(lockKey);
+        if (lock != null && lock.isHeldByCurrentThread()) {
+            lock.unlock();
+        }
     }
 
     /**
